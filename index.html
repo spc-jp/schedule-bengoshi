@@ -1,0 +1,920 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+  <title>リーガル秘書コンパス v2.0｜入力スピード重視版</title>
+  <style>
+    /* --- ベース定義 (ライトモード) --- */
+    :root{
+      --bg:#f7f9fc;
+      --card:#ffffff;
+      --text:#0f172a;
+      --muted:#64748b;
+      --line:#e6edf6;
+      --input-bg:#ffffff;
+      --blue:#225AD3;
+      --blue2:#0179E8;
+      --good:#16a34a;
+      --warn:#f59e0b;
+      --bad:#ef4444;
+      --shadow: 0 10px 24px rgba(15, 23, 42, .08);
+      --radius: 16px;
+      --header-bg: rgba(247,249,252,.85);
+    }
+
+    /* --- ダークモード定義 --- */
+    [data-theme="dark"] {
+      --bg:#0f172a;
+      --card:#1e293b;
+      --text:#f1f5f9;
+      --muted:#94a3b8;
+      --line:#334155;
+      --input-bg:#0f172a;
+      --blue:#3b82f6;
+      --blue2:#60a5fa;
+      --shadow: 0 10px 24px rgba(0, 0, 0, .3);
+      --header-bg: rgba(15,23,42,.85);
+    }
+
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans JP", sans-serif;
+      color:var(--text);
+      background: var(--bg);
+      line-height:1.5;
+      transition: background .3s, color .3s;
+    }
+    
+    /* レイアウト */
+    .wrap{max-width:1200px; margin:0 auto; padding:16px;}
+    header{
+      position: sticky;
+      top:0;
+      z-index: 10;
+      backdrop-filter: blur(10px);
+      background: var(--header-bg);
+      border-bottom:1px solid var(--line);
+    }
+    .topbar{
+      display:flex; gap:12px; align-items:center; justify-content:space-between;
+      padding:10px 0;
+    }
+    .brand{
+      display:flex; gap:10px; align-items:center;
+    }
+    .logo{
+      width:42px; height:42px; border-radius:14px;
+      background: linear-gradient(135deg, var(--blue), var(--blue2));
+      box-shadow: 0 4px 12px rgba(34, 90, 211, 0.25);
+      display:grid; place-items:center; color:#fff; font-weight:bold; font-size:20px;
+    }
+    .brand h1{margin:0; font-size:16px; line-height:1.2;}
+    .brand .sub{font-size:12px; color:var(--muted); margin-top:2px}
+    
+    /* ボタン */
+    button, .btn{
+      border:1px solid var(--line);
+      background: var(--card);
+      color:var(--text);
+      padding:8px 12px;
+      border-radius:12px;
+      cursor:pointer;
+      font-size:13px;
+      transition: .15s ease;
+      display:inline-flex; gap:6px; align-items:center; justify-content:center;
+      box-shadow: 0 2px 0 rgba(0,0,0,.05);
+      user-select:none;
+    }
+    button:hover{transform: translateY(-1px); box-shadow: 0 6px 16px rgba(0,0,0,.1)}
+    button:active{transform: translateY(0px)}
+    
+    .primary{
+      background: linear-gradient(135deg, var(--blue), var(--blue2));
+      color:#fff; border-color: transparent;
+    }
+    .danger{border-color: rgba(239,68,68,.35); color: var(--bad)}
+    .ghost{background: transparent; border-color:transparent; box-shadow:none; color:var(--muted)}
+    .ghost:hover{background: rgba(125,125,125,0.1)}
+    .small{padding:6px 10px; font-size:12px; border-radius:10px}
+    
+    /* メイングリッド */
+    .grid{
+      display:grid;
+      grid-template-columns: 1.05fr .95fr;
+      gap:20px;
+      padding:14px 0 40px;
+    }
+    @media (max-width: 900px){ .grid{grid-template-columns: 1fr} }
+
+    /* カード */
+    .card{
+      background: var(--card);
+      border:1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow:hidden;
+      display:flex; flex-direction:column;
+    }
+    .card .hd{
+      padding:14px 16px;
+      border-bottom:1px solid var(--line);
+      display:flex; align-items:center; justify-content:space-between; gap:10px;
+      background: linear-gradient(180deg, rgba(125,125,125,.03), transparent);
+    }
+    .card .ttl{font-size:14px; margin:0; font-weight:bold; display:flex; align-items:center; gap:8px}
+    .card .bd{padding:16px; flex:1; overflow-y:auto}
+
+    /* フォーム要素 */
+    label{display:block; font-size:12px; color:var(--muted); margin:0 0 6px; font-weight:bold}
+    input[type="text"], input[type="date"], input[type="time"], input[type="password"], input[type="email"], textarea, select{
+      width:100%; padding:11px 12px;
+      border-radius:10px; border:1px solid var(--line);
+      background: var(--input-bg); color:var(--text);
+      font-size:14px; outline:none;
+      transition:.15s ease;
+    }
+    input:focus, textarea:focus, select:focus{
+      border-color: var(--blue);
+      box-shadow: 0 0 0 3px rgba(34,90,211,.15);
+    }
+    .row{display:flex; gap:10px; flex-wrap:wrap; margin-bottom:12px}
+    .col{flex:1}
+    .split{display:grid; grid-template-columns: 1fr 1fr; gap:12px; margin-bottom:12px}
+    .hint{color:var(--muted); font-size:12px; margin-top:6px; line-height:1.5}
+
+    /* リストアイテム */
+    .list{display:flex; flex-direction:column; gap:10px}
+    .item{
+      border:1px solid var(--line); border-radius:12px;
+      padding:12px 14px; background: var(--card);
+      display:flex; gap:12px; align-items:flex-start; justify-content:space-between;
+      transition: all .2s;
+    }
+    .item:hover{border-color: var(--muted); box-shadow: 0 4px 12px rgba(0,0,0,0.05)}
+    .item.done{opacity:0.6;}
+    .item.done .title{text-decoration:line-through; color:var(--muted)}
+    
+    .item .left{min-width:0; flex:1}
+    .item .title{margin:0; font-size:14px; line-height:1.4; font-weight:bold}
+    .item .meta{margin-top:6px; display:flex; gap:6px; flex-wrap:wrap; align-items:center; color:var(--muted); font-size:12px;}
+    .item .actions{display:flex; gap:6px; flex-shrink:0}
+
+    /* バッジ */
+    .badge{
+      padding:3px 9px; border-radius:99px; font-size:11px;
+      border:1px solid var(--line); background: rgba(125,125,125,.1);
+      color: var(--muted); display:inline-flex; align-items:center; gap:4px;
+    }
+    .badge.good{border-color: rgba(22,163,74,.25); color: var(--good); background:rgba(22,163,74,.1)}
+    .badge.warn{border-color: rgba(245,158,11,.35); color: var(--warn); background:rgba(245,158,11,.1)}
+    .badge.bad{border-color: rgba(239,68,68,.35); color: var(--bad); background:rgba(239,68,68,.1)}
+    .badge.blue{border-color: rgba(34,90,211,.25); color: var(--blue); background:rgba(34,90,211,.1)}
+
+    /* タブ */
+    .tabs{
+      display:flex; gap:6px; padding:6px;
+      background: rgba(125,125,125,0.1); border-radius:12px;
+      margin-bottom:16px; border:1px solid var(--line);
+    }
+    .tab{
+      flex:1; padding:8px; border-radius:8px;
+      text-align:center; cursor:pointer; font-size:12px;
+      color:var(--muted); transition:all .2s; font-weight:bold;
+    }
+    .tab.active{
+      background:var(--card); color:var(--blue);
+      box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+    }
+
+    /* KPI */
+    .kpi{display:flex; gap:12px; margin-bottom:16px}
+    .kpi .box{
+      flex:1; padding:12px; border-radius:12px;
+      background: linear-gradient(180deg, rgba(125,125,125,0.05), rgba(125,125,125,0));
+      border:1px solid var(--line); text-align:center;
+    }
+    .kpi .n{font-size:24px; font-weight:bold; line-height:1.2; margin-top:4px}
+    .kpi .t{font-size:11px; color:var(--muted)}
+
+    /* モーダル */
+    dialog{
+      border:1px solid var(--line); border-radius:16px;
+      padding:0; width:90%; max-width:480px;
+      background: var(--card); color:var(--text);
+      box-shadow: var(--shadow);
+    }
+    dialog::backdrop{background: rgba(0,0,0,.4); backdrop-filter:blur(2px)}
+    .dialog-hd{
+      padding:16px; border-bottom:1px solid var(--line);
+      font-weight:bold; font-size:16px;
+      display:flex; justify-content:space-between; align-items:center;
+    }
+    .dialog-bd{padding:20px 16px;}
+    
+    .setting-group{margin-bottom:20px; padding-bottom:20px; border-bottom:1px solid var(--line)}
+    .setting-group:last-child{border-bottom:none; margin-bottom:0; padding-bottom:0}
+    
+    .demo-area{
+      margin-top:20px; padding-top:20px; border-top:1px dashed var(--line);
+      text-align:center;
+    }
+    .demo-label{font-size:11px; color:var(--muted); margin-bottom:8px; display:block}
+
+    /* Toast */
+    .toast{
+      position: fixed; right: 20px; bottom: 20px; z-index: 100;
+      background:#1e293b; color:#fff;
+      border-radius:10px; padding:12px 16px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+      font-size:13px; opacity:0; transform: translateY(10px);
+      transition:.3s; pointer-events:none;
+    }
+    .toast.show{opacity:1; transform: translateY(0)}
+
+    /* その他 */
+    .icon{width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round}
+    .date-nav{display:flex; align-items:center; gap:4px; background:var(--input-bg); border:1px solid var(--line); border-radius:10px; padding:2px;}
+    .date-nav input{border:none; box-shadow:none; padding:8px; text-align:center; background:transparent; color:var(--text)}
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <div class="topbar">
+      <div class="brand">
+        <div class="logo">L</div>
+        <div>
+          <h1>リーガル秘書コンパス <span style="font-size:12px;color:var(--muted);font-weight:normal">v2.0</span></h1>
+          <div class="sub">案件・予定・ToDoを一元化</div>
+        </div>
+      </div>
+      <div class="toolbar" style="display:flex; gap:8px; align-items:center">
+        <button class="btn small" id="btnBackup" title="JSON形式で保存">
+          <svg class="icon" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          保存
+        </button>
+        <input type="file" id="restoreInput" style="display:none" accept=".json">
+        <button class="btn small" id="btnRestore" title="JSONから復元">
+          <svg class="icon" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          復元
+        </button>
+        
+        <button class="btn" id="btnSettings" title="設定">
+          <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="wrap grid">
+  <!-- 左カラム -->
+  <section class="card">
+    <div class="hd">
+      <div class="ttl">
+        <svg class="icon" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+        記録・入力
+      </div>
+      <button class="small" id="btnVoice">
+        <svg class="icon" viewBox="0 0 24 24"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+        音声入力
+      </button>
+    </div>
+    <div class="bd">
+      <div class="row">
+        <div class="col">
+          <label>案件 / 依頼者 <span style="font-weight:normal; font-size:11px; color:var(--muted)">※リストから選択、または直接入力</span></label>
+          <!-- 変更点：selectをやめて、input + datalist に変更 -->
+          <input type="text" id="caseInput" list="caseList" placeholder="案件名を選択または入力..." autocomplete="off">
+          <datalist id="caseList"></datalist>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="col">
+          <label>メモ (話したこと・決まったこと)</label>
+          <textarea id="memoInput" rows="4" placeholder="例：次回期日は2/15 14:00、準備書面の提出期限は2/10まで。担当は自分。"></textarea>
+          <div class="hint">コツ：話した内容をそのまま入力して、下のボタンで整理できます。</div>
+        </div>
+      </div>
+
+      <div class="split">
+        <div>
+           <label>タイトル (任意)</label>
+           <input type="text" id="titleInput" placeholder="自動補完されます">
+        </div>
+        <div>
+          <label>時間</label>
+          <input type="time" id="timeInput">
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="col">
+          <label>日付</label>
+          <div class="date-nav">
+            <button class="ghost small" id="btnPrevDay" title="前日">←</button>
+            <button class="ghost small" id="btnToday" title="今日">今日</button>
+            <input type="date" id="dateInput" style="flex:1">
+            <button class="ghost small" id="btnNextDay" title="翌日">→</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="split">
+        <div>
+          <label>種別</label>
+          <div style="display:flex; gap:12px; align-items:center; height:44px; padding:0 8px;">
+            <label style="margin:0; font-weight:normal; display:flex; gap:4px; align-items:center"><input type="radio" name="type" value="event" checked> 予定</label>
+            <label style="margin:0; font-weight:normal; display:flex; gap:4px; align-items:center"><input type="radio" name="type" value="task"> ToDo</label>
+          </div>
+        </div>
+        <div>
+          <label>重要度</label>
+          <select id="prioSelect">
+            <option value="normal">通常</option>
+            <option value="high">重要</option>
+            <option value="urgent">緊急</option>
+          </select>
+        </div>
+      </div>
+
+      <button class="primary" id="btnAdd" style="width:100%; justify-content:center; margin-top:8px; padding:12px;">
+        <svg class="icon" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        登録する
+      </button>
+
+      <div style="margin-top:20px; padding-top:16px; border-top:1px solid var(--line);">
+        <label>AIアシスト & 便利ツール</label>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="small" id="btnCheck">✨ 抜け漏れチェック</button>
+          <button class="small" id="btnPrompt">🧠 Geminiプロンプト作成</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 右カラム -->
+  <section class="card">
+    <div class="hd">
+      <div class="ttl">
+        <svg class="icon" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        予定・ToDo一覧
+      </div>
+      <div style="display:flex; gap:6px">
+         <button class="small" id="btnExportCsv">CSV</button>
+         <button class="small" id="btnExportIcs">iCal</button>
+      </div>
+    </div>
+
+    <!-- 検索バー -->
+    <div style="padding:12px 16px 4px;">
+      <div style="position:relative">
+        <svg class="icon" viewBox="0 0 24 24" style="position:absolute; left:10px; top:50%; transform:translateY(-50%); color:var(--muted)"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="text" id="searchInput" placeholder="検索..." style="padding-left:34px; background:var(--bg);">
+      </div>
+    </div>
+
+    <div class="bd">
+      <div class="kpi">
+        <div class="box">
+          <div class="t">今日の予定・期限</div>
+          <div class="n" id="kpiToday" style="color:var(--blue)">0</div>
+        </div>
+        <div class="box">
+          <div class="t">期限切れ / 要確認</div>
+          <div class="n" id="kpiOverdue" style="color:var(--bad)">0</div>
+        </div>
+      </div>
+
+      <div class="tabs">
+        <div class="tab active" data-tab="today">今日 / 注意</div>
+        <div class="tab" data-tab="upcoming">直近7日</div>
+        <div class="tab" data-tab="all">全案件</div>
+      </div>
+
+      <div id="listContainer" class="list"></div>
+      
+      <div style="text-align:center; margin-top:20px; font-size:12px; color:var(--muted);">
+        完了済みはリストの下に表示されます
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<!-- 設定モーダル -->
+<dialog id="settingsModal">
+  <div class="dialog-hd">
+    設定
+    <button class="ghost small" onclick="document.getElementById('settingsModal').close()">✕</button>
+  </div>
+  <div class="dialog-bd">
+    
+    <!-- 外観設定 -->
+    <div class="setting-group">
+      <label>色合い (テーマ)</label>
+      <div style="display:flex; gap:12px; margin-top:8px;">
+        <label style="font-weight:normal; display:flex; align-items:center; gap:6px">
+          <input type="radio" name="theme" value="light" checked> ライト
+        </label>
+        <label style="font-weight:normal; display:flex; align-items:center; gap:6px">
+          <input type="radio" name="theme" value="dark"> ダーク
+        </label>
+      </div>
+    </div>
+
+    <!-- Googleアカウント設定 -->
+    <div class="setting-group">
+      <label>Googleアカウント設定 <span style="font-weight:normal; font-size:10px; color:var(--warn)">※デモ機能（ローカル保存のみ）</span></label>
+      <div style="margin-top:8px; display:flex; flex-direction:column; gap:8px;">
+        <input type="email" id="settingGmail" placeholder="example@gmail.com">
+        <input type="password" id="settingGPass" placeholder="パスワード">
+      </div>
+      <div class="hint" style="color:var(--warn); margin-top:6px;">
+        注意：セキュリティのため、ここに入力された情報は外部サーバーには送信されず、お使いのブラウザ内にのみ保存されます。実際のGoogle認証には使用されません。
+      </div>
+    </div>
+
+    <!-- デモデータ・クリア -->
+    <div class="demo-area">
+      <span class="demo-label">デモデータ</span>
+      <div style="display:flex; gap:10px; justify-content:center;">
+        <button class="small" id="btnLoadDemoConfirm">📂 デモデータをロード</button>
+        <button class="small danger" id="btnResetConfirm">🗑️ データをクリア</button>
+      </div>
+    </div>
+
+  </div>
+</dialog>
+
+<!-- Geminiプロンプトモーダル -->
+<dialog id="promptModal">
+  <div class="dialog-hd">
+    Gemini用プロンプト
+    <button class="ghost small" onclick="document.getElementById('promptModal').close()">✕</button>
+  </div>
+  <div style="padding:16px;">
+    <textarea id="promptOutput" style="width:100%; height:150px; padding:10px; font-family:monospace; margin-bottom:10px;" readonly></textarea>
+    <div style="display:flex; justify-content:flex-end;">
+      <button class="primary small" id="btnCopyPrompt">コピー</button>
+    </div>
+  </div>
+</dialog>
+
+<!-- 汎用確認モーダル (ActionModal) -->
+<dialog id="actionModal">
+  <div class="dialog-hd" id="actionTitle">確認</div>
+  <div class="dialog-bd">
+    <p id="actionMsg" style="margin:0 0 16px; white-space:pre-wrap;"></p>
+    <!-- 入力欄は廃止（案件はメイン画面で直接入力できるため） -->
+    <div style="display:flex; justify-content:flex-end; gap:8px;">
+      <button class="ghost" id="actionCancel">キャンセル</button>
+      <button class="primary" id="actionOk">OK</button>
+    </div>
+  </div>
+</dialog>
+
+
+<script>
+// --- ユーティリティ ---
+const $ = (s) => document.querySelector(s);
+const $$ = (s) => document.querySelectorAll(s);
+const uuid = () => {
+  if (typeof crypto !== 'undefined' && crypto.randomUUID) {
+    return crypto.randomUUID();
+  }
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {
+    var r = Math.random() * 16 | 0, v = c == 'x' ? r : (r & 0x3 | 0x8);
+    return v.toString(16);
+  });
+};
+const now = () => new Date();
+const pad = (n) => String(n).padStart(2,'0');
+const ymd = (d) => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+
+// --- データ管理 ---
+const KEY = 'legal_compass_v2_0';
+// 初期データ（プリセット）
+const defaultCases = [
+  {id: 'default', name: '未分類'},
+  {id: uuid(), name: 'A社 顧問契約'},
+  {id: uuid(), name: 'B様 相続案件'},
+  {id: uuid(), name: 'C社 訴訟対応'},
+  {id: uuid(), name: 'D様 離婚調停'},
+  {id: uuid(), name: 'E事務所 共同案件'}
+];
+
+let state = {
+  cases: [...defaultCases],
+  items: [],
+  theme: 'light',
+  gAccount: { email: '', pass: '' } 
+};
+
+const save = () => localStorage.setItem(KEY, JSON.stringify(state));
+
+const load = () => {
+  try {
+    let raw = localStorage.getItem(KEY);
+    if(!raw) {
+      // 過去バージョンからの移行（v1.9等）
+      const v19 = localStorage.getItem('legal_compass_v1_9');
+      if(v19) raw = v19;
+      // 必要なら古いキーも確認
+    }
+    if(raw){
+      const data = JSON.parse(raw);
+      state = { ...state, ...data };
+      // 移行時にcasesが空だったり少なかったりしたらデフォルトをマージする戦略もアリだが、
+      // ユーザーが消した可能性もあるので、ここではそのままにする
+    }
+  } catch(e) { console.error('Load Error', e); }
+};
+
+// --- ActionModal ---
+const openActionModal = (title, msg, onOk) => {
+  const d = $('#actionModal');
+  $('#actionTitle').textContent = title;
+  $('#actionMsg').textContent = msg;
+  
+  d.showModal();
+
+  const okBtn = $('#actionOk');
+  const newOk = okBtn.cloneNode(true);
+  okBtn.parentNode.replaceChild(newOk, okBtn);
+
+  const cancelBtn = $('#actionCancel');
+  const newCancel = cancelBtn.cloneNode(true);
+  cancelBtn.parentNode.replaceChild(newCancel, cancelBtn);
+
+  newCancel.onclick = () => d.close();
+  newOk.onclick = () => { onOk(); d.close(); };
+};
+
+
+// --- ロジック ---
+const init = () => {
+  load();
+  applyTheme(state.theme);
+  
+  $(`input[name="theme"][value="${state.theme}"]`).checked = true;
+  $('#settingGmail').value = state.gAccount?.email || '';
+  $('#settingGPass').value = state.gAccount?.pass || '';
+
+  renderCases();
+  renderList();
+  $('#dateInput').value = ymd(now());
+  
+  const today = ymd(now());
+  const overdue = state.items.filter(i => !i.done && i.type==='task' && i.date < today).length;
+  if(overdue > 0) toast(`期限切れのToDoが ${overdue} 件あります`, 'bad');
+};
+
+const applyTheme = (t) => {
+  document.body.setAttribute('data-theme', t);
+  const meta = $('meta[name="theme-color"]');
+  if(meta) meta.content = t==='dark' ? '#0f172a' : '#f7f9fc';
+};
+
+$('input[name="theme"][value="light"]').addEventListener('change', () => {
+  state.theme = 'light'; applyTheme('light'); save();
+});
+$('input[name="theme"][value="dark"]').addEventListener('change', () => {
+  state.theme = 'dark'; applyTheme('dark'); save();
+});
+
+$('#settingGmail').addEventListener('input', (e) => {
+  state.gAccount.email = e.target.value; save();
+});
+$('#settingGPass').addEventListener('input', (e) => {
+  state.gAccount.pass = e.target.value; save();
+});
+
+
+const addItem = () => {
+  const inputCaseName = $('#caseInput').value.trim();
+  const title = $('#titleInput').value.trim();
+  const memo = $('#memoInput').value.trim();
+
+  if(!inputCaseName) return toast('案件名を入力または選択してください', 'warn');
+  if(!title && !memo) return toast('タイトルかメモを入力してください', 'warn');
+
+  // 案件IDの解決（既存か新規か）
+  let targetCaseId;
+  const existingCase = state.cases.find(c => c.name === inputCaseName);
+  
+  if(existingCase){
+    targetCaseId = existingCase.id;
+  } else {
+    // 新規案件として自動登録
+    const newCase = { id: uuid(), name: inputCaseName };
+    state.cases.push(newCase);
+    targetCaseId = newCase.id;
+    toast(`案件「${inputCaseName}」を新規登録しました`, 'good');
+    renderCases(); // リスト更新
+  }
+
+  const newItem = {
+    id: uuid(),
+    caseId: targetCaseId,
+    type: $('input[name="type"]:checked').value,
+    title: title || memo.split('\n')[0].slice(0,20),
+    memo: memo,
+    date: $('#dateInput').value,
+    time: $('#timeInput').value,
+    prio: $('#prioSelect').value,
+    done: false,
+    createdAt: new Date().toISOString()
+  };
+
+  state.items.unshift(newItem);
+  save();
+  renderList();
+  toast('登録しました', 'good');
+  
+  $('#titleInput').value = '';
+  $('#memoInput').value = '';
+  // 案件名は続けて入力しやすいように残すか消すか。今回は残す（連続入力のため）
+};
+
+const toggleDone = (id) => {
+  const it = state.items.find(i => i.id === id);
+  if(it) { it.done = !it.done; save(); renderList(); }
+};
+
+const deleteItem = (id) => {
+  openActionModal('削除の確認', 'この項目を削除しますか？', () => {
+    state.items = state.items.filter(i => i.id !== id);
+    save();
+    renderList();
+    toast('削除しました');
+  });
+};
+
+const toGCalTime = (dateStr, timeStr) => {
+  if(!dateStr) return null;
+  const d = new Date(`${dateStr}T${timeStr || '09:00'}:00`);
+  const fmt = (dt) => dt.getFullYear() + pad(dt.getMonth()+1) + pad(dt.getDate()) + 'T' + pad(dt.getHours()) + pad(dt.getMinutes()) + '00';
+  const start = fmt(d);
+  d.setHours(d.getHours() + 1);
+  const end = fmt(d);
+  return `${start}/${end}`;
+};
+
+const openGCal = (id) => {
+  const item = state.items.find(i => i.id === id);
+  if(!item) return;
+  const dates = toGCalTime(item.date, item.time);
+  if(!dates) { toast('日付が設定されていません', 'warn'); return; }
+  
+  const url = new URL('https://calendar.google.com/calendar/render');
+  url.searchParams.set('action', 'TEMPLATE');
+  url.searchParams.set('text', item.title);
+  url.searchParams.set('details', `案件: ${getCaseName(item.caseId)}\n\n${item.memo || ''}`);
+  if(dates) url.searchParams.set('dates', dates);
+  if(state.gAccount?.email) url.searchParams.set('user', state.gAccount.email);
+
+  window.open(url.toString(), '_blank');
+};
+
+// --- 描画 ---
+const renderCases = () => {
+  const dl = $('#caseList');
+  dl.innerHTML = '';
+  state.cases.forEach(c => {
+    const opt = document.createElement('option');
+    opt.value = c.name; // datalistはvalueを表示する
+    dl.appendChild(opt);
+  });
+  // 初期値セット（必要なら）
+  // if(!$('#caseInput').value) $('#caseInput').value = state.cases[0].name;
+};
+
+const renderList = () => {
+  const container = $('#listContainer');
+  const tab = $('.tab.active').dataset.tab;
+  const search = $('#searchInput').value.toLowerCase();
+  const today = ymd(now());
+  
+  let list = state.items.filter(i => {
+    if(search){
+      const text = `${i.title} ${i.memo} ${getCaseName(i.caseId)}`.toLowerCase();
+      if(!text.includes(search)) return false;
+    }
+    if(tab === 'today'){
+      if(i.done) return false; 
+      if(i.type === 'task' && i.date && i.date < today) return true; 
+      return i.date === today;
+    }
+    if(tab === 'upcoming'){
+      if(i.done) return false;
+      if(!i.date) return false;
+      const d = new Date(i.date);
+      const diff = (d - new Date(today)) / (1000 * 60 * 60 * 24);
+      return diff >= 0 && diff <= 7;
+    }
+    return true; 
+  });
+
+  list.sort((a,b) => {
+    if(a.done !== b.done) return a.done ? 1 : -1;
+    if(a.date !== b.date) return (a.date||'9999') > (b.date||'9999') ? 1 : -1;
+    return (a.time||'') > (b.time||'') ? 1 : -1;
+  });
+
+  const overdueCount = state.items.filter(i => !i.done && i.type==='task' && i.date < today).length;
+  const todayCount = state.items.filter(i => !i.done && i.date === today).length;
+  $('#kpiToday').textContent = todayCount;
+  $('#kpiOverdue').textContent = overdueCount;
+
+  container.innerHTML = list.length ? list.map(item => {
+    const isTask = item.type === 'task';
+    const cName = getCaseName(item.caseId);
+    
+    let badge = '';
+    if(item.done) badge = `<span class="badge">完了</span>`;
+    else if(isTask && item.date && item.date < today) badge = `<span class="badge bad">期限切れ</span>`;
+    else if(item.date === today) badge = `<span class="badge warn">今日</span>`;
+    else if(item.prio === 'urgent') badge = `<span class="badge bad">緊急</span>`;
+    
+    const icon = isTask 
+      ? `<svg class="icon" viewBox="0 0 24 24"><path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z"/><path d="m9 12 2 2 4-4"/></svg>`
+      : `<svg class="icon" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>`;
+      
+    const gCalBtn = `<button class="ghost small" onclick="openGCal('${item.id}')" title="Googleカレンダー" style="padding:4px 6px;">
+       <svg class="icon" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="10" y1="14" x2="14" y2="14"/><line x1="12" y1="12" x2="12" y2="16"/></svg>
+    </button>`;
+
+    return `
+      <div class="item ${item.done?'done':''}">
+        <div class="left">
+          <div style="margin-bottom:4px; display:flex; gap:6px; align-items:center;">
+             ${badge} <span class="badge blue" style="border:none; padding:0; background:transparent; color:var(--blue)">${cName}</span>
+          </div>
+          <p class="title" style="display:flex; align-items:center; gap:6px">
+            <span style="color:var(--muted);">${icon}</span> ${escape(item.title)}
+          </p>
+          <div class="meta">
+            <span>${item.date || '日付なし'} ${item.time || ''}</span>
+          </div>
+          ${item.memo ? `<div class="hint" style="margin-top:8px">${escape(item.memo)}</div>` : ''}
+        </div>
+        <div class="actions">
+          ${gCalBtn}
+          <button class="small ${item.done?'':'primary'}" onclick="toggleDone('${item.id}')">${item.done ? '戻す' : '完了'}</button>
+          <button class="ghost small" onclick="deleteItem('${item.id}')" title="削除">×</button>
+        </div>
+      </div>
+    `;
+  }).join('') : `<div style="text-align:center; padding:20px; color:var(--muted)">表示する項目がありません</div>`;
+};
+
+const getCaseName = (id) => (state.cases.find(c=>c.id===id)||{}).name || '不明';
+const escape = (s) => (s||'').replace(/[&<>"']/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+
+// --- イベント ---
+const toast = (msg, type='normal') => {
+  const el = $('#toast');
+  el.textContent = msg;
+  el.style.borderLeft = `4px solid ${type==='good'?'var(--good)':type==='bad'?'var(--bad)':'var(--blue)'}`;
+  el.classList.add('show');
+  setTimeout(()=> el.classList.remove('show'), 3000);
+};
+
+$('#btnAdd').onclick = addItem;
+
+const changeDate = (d) => {
+  const cur = new Date($('#dateInput').value || now());
+  cur.setDate(cur.getDate() + d);
+  $('#dateInput').value = ymd(cur);
+};
+$('#btnPrevDay').onclick = () => changeDate(-1);
+$('#btnNextDay').onclick = () => changeDate(1);
+$('#btnToday').onclick = () => { $('#dateInput').value = ymd(now()); };
+
+$$('.tab').forEach(el => el.onclick = (e) => {
+  $$('.tab').forEach(t => t.classList.remove('active'));
+  e.target.classList.add('active');
+  renderList();
+});
+
+$('#searchInput').oninput = renderList;
+// caseInputのchangeイベントで保存する必要はない（addItem時に処理するため）
+
+// 設定モーダル
+$('#btnSettings').onclick = () => $('#settingsModal').showModal();
+
+// デモデータ生成
+$('#btnLoadDemoConfirm').onclick = () => {
+  openActionModal('確認', '現在のデータにデモデータを追加しますか？', () => {
+    // 案件の追加（重複しないものだけ）
+    const demoCases = [
+      {id:uuid(), name:'X社 M&A案件'}, 
+      {id:uuid(), name:'Y様 交通事故'}
+    ];
+    state.cases = [...state.cases, ...demoCases];
+    
+    const t = ymd(now());
+    const demos = [
+      { id:uuid(), caseId:demoCases[0].id, type:'event', title:'キックオフMTG', date:t, time:'10:00', done:false, memo:'役員同席' },
+      { id:uuid(), caseId:demoCases[1].id, type:'task', title:'示談書案作成', date:t, prio:'normal', done:false, memo:'保険会社への連絡含む' }
+    ];
+    state.items = [...demos, ...state.items];
+    save(); renderCases(); renderList();
+    $('#settingsModal').close();
+    toast('デモデータを追加しました', 'good');
+  });
+};
+
+// リセット
+$('#btnResetConfirm').onclick = () => {
+  openActionModal('完全初期化', '全てのデータを削除します。元に戻せませんがよろしいですか？', () => {
+    localStorage.removeItem(KEY);
+    location.reload();
+  });
+};
+
+// その他
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+if(SR){
+  const recog = new SR();
+  recog.lang = 'ja-JP';
+  recog.onresult = (e) => {
+    const t = e.results[0][0].transcript;
+    $('#memoInput').value = $('#memoInput').value ? `${$('#memoInput').value}\n${t}` : t;
+    toast('音声認識しました', 'good');
+  };
+  $('#btnVoice').onclick = () => { toast('聞いています...', 'blue'); recog.start(); };
+} else {
+  $('#btnVoice').disabled = true; $('#btnVoice').title = '非対応ブラウザです';
+}
+
+$('#btnBackup').onclick = () => {
+  const blob = new Blob([JSON.stringify(state, null, 2)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `legal_compass_backup_${ymd(now())}.json`;
+  a.click();
+  toast('保存しました', 'good');
+};
+$('#btnRestore').onclick = () => $('#restoreInput').click();
+$('#restoreInput').onchange = (e) => {
+  const file = e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    try { state = { ...state, ...JSON.parse(ev.target.result) }; save(); init(); toast('復元しました', 'good'); }
+    catch(err) { toast('失敗しました', 'bad'); }
+  };
+  reader.readAsText(file);
+};
+
+$('#btnExportCsv').onclick = () => {
+  let csv = 'Type,Date,Time,Title,Memo,Status,Case\n';
+  state.items.forEach(i => {
+    csv += [i.type, i.date, i.time, `"${i.title}"`, `"${(i.memo||'').replace(/"/g,'""')}"`, i.done?'Done':'Open', `"${getCaseName(i.caseId)}"`].join(',') + '\n';
+  });
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(new Blob([csv], {type:'text/csv;charset=utf-8;'}));
+  link.download = 'legal_compass.csv'; link.click();
+};
+
+$('#btnExportIcs').onclick = () => {
+  let ics = "BEGIN:VCALENDAR\nVERSION:2.0\nPRODID:-//LegalCompass//JP//EN\n";
+  const toICS = (dStr, tStr) => {
+    if(!dStr) return null;
+    const d = new Date(`${dStr}T${tStr || '09:00'}:00`);
+    return d.getFullYear() + pad(d.getMonth()+1) + pad(d.getDate()) + 'T' + pad(d.getHours()) + pad(d.getMinutes()) + '00';
+  };
+  state.items.forEach(i => {
+    const dt = toICS(i.date, i.time);
+    if(!dt) return;
+    ics += `BEGIN:VEVENT\nSUMMARY:${i.title}\nDTSTART:${dt}\nDESCRIPTION:${getCaseName(i.caseId)} / ${i.memo||''}\nEND:VEVENT\n`;
+  });
+  ics += "END:VCALENDAR";
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(new Blob([ics], {type:'text/calendar;charset=utf-8;'}));
+  link.download = 'events.ics'; link.click();
+  toast('iCalを出力しました');
+};
+
+$('#btnCheck').onclick = () => {
+  $('#memoInput').value += `\n[チェック]\n・期限：\n・担当：\n・相手方確認：`; toast('追記しました');
+};
+$('#btnPrompt').onclick = () => {
+  $('#promptOutput').value = `案件: ${$('#caseInput').value || '未選択'}\nメモ: ${$('#memoInput').value}`;
+  $('#promptModal').showModal();
+};
+$('#btnCopyPrompt').onclick = () => {
+  navigator.clipboard.writeText($('#promptOutput').value); toast('コピーしました', 'good');
+};
+
+init();
+</script>
+</body>
+</html>
